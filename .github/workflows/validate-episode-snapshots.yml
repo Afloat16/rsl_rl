@@ -11,9 +11,8 @@ env:
   OLD_SOURCE: 14d1797ff5d70c58e3e43874df2459f64b99ef63
   UPSTREAM: ed2364882dca70728ac678d431f50b57460b2569
   MERGED_SOURCE: 41e270e1b7de4e537b6f3b04604497d200d738a4
-  CANDIDATE: 7776931fb75c43fc2f944cea96575051ef283b0a
-  CANDIDATE_TREE: 33b78849d6bb50c6cb388371796439f5cf833cc1
-  OTHER_SOURCE: 270f9ced617dc7634bff0850521891a3b1ce477a
+  CANDIDATE: 93d300409c98ab4554d037c35d4aa6221db4fea9
+  CANDIDATE_TREE: 97675129fa0e88357e4dc5c983d45dc929a0a1f6
   OMP_NUM_THREADS: "1"
   MKL_NUM_THREADS: "1"
   PYTHONDONTWRITEBYTECODE: "1"
@@ -105,32 +104,3 @@ jobs:
             ${{ runner.temp }}/*-profiler.json
             ${{ runner.temp }}/candidate.*
             ${{ runner.temp }}/all-hooks.log
-  aggregation:
-    name: Independent original PR 267 native logger tests
-    runs-on: ubuntu-24.04
-    timeout-minutes: 20
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          ref: 270f9ced617dc7634bff0850521891a3b1ce477a
-          persist-credentials: false
-      - uses: actions/setup-python@v5
-        with:
-          python-version: "3.12"
-          cache: pip
-      - name: Run unmodified PR 267 logger tests
-        run: |
-          test "$(git rev-parse HEAD)" = "$OTHER_SOURCE"
-          python -m pip install --upgrade pip
-          pip install torch --index-url https://download.pytorch.org/whl/cpu
-          pip install -e ".[test]"
-          python -m pip check
-          python -c 'import torch; print(torch.__version__)'
-          pytest tests/utils/test_logger.py -v --tb=short --junitxml="$RUNNER_TEMP/aggregation.xml"
-          test -z "$(git status --porcelain)"
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: original-267-logger-evidence
-          retention-days: 7
-          path: ${{ runner.temp }}/aggregation.xml

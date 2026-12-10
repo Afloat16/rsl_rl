@@ -126,14 +126,14 @@ class Logger:
                 scalar_groups: dict[tuple[torch.device, torch.dtype], list[tuple[str, torch.Tensor]]] = {}
                 for key, value in episode.items():
                     if isinstance(value, torch.Tensor):
-                        value = value.detach()
                         if value.ndim == 0 and value.layout == torch.strided and not value.is_quantized:
                             scalar_groups.setdefault((value.device, value.dtype), []).append((key, value))
                         else:
-                            episode[key] = value.clone()
+                            episode[key] = value.detach().clone()
                 for group in scalar_groups.values():
                     keys, values = zip(*group)
-                    episode.update(zip(keys, torch.stack(values).unbind()))
+                    with torch.no_grad():
+                        episode.update(zip(keys, torch.stack(values).unbind()))
                 self.ep_extras.append(episode)
             self.images.update(extras.get("images", {}))
 
